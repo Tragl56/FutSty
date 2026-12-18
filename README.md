@@ -6,11 +6,60 @@
 
 ---
 
-> **Limite da avaliação:** o Monte Carlo verifica a consistência da amostragem
-> da própria distribuição calculada. Não é validação cruzada nem demonstra
-> precisão preditiva em partidas reais. As estatísticas de fallback são valores
-> estáticos; confirme fontes e datas e faça backtest temporal antes de concluir
-> que as previsões são calibradas.
+> **Avaliação:** um backtest exploratório compara previsões para 380 partidas
+> da Série A de 2025 com seus resultados e com uma referência simples. Ele usa
+> estatísticas históricas calculadas pelo script, diferentes dos valores de
+> fallback da aplicação. O Monte Carlo, por sua vez, verifica apenas a
+> consistência da amostragem da própria distribuição.
+
+## Avaliação histórica: Brasileirão 2025
+
+O script [`scripts/backtest.py`](scripts/backtest.py) usa os resultados de
+2024 como histórico inicial (380 partidas), prevê as 380 partidas entre
+29/03 e 07/12/2025 e atualiza o histórico **após cada dia**. Assim, partidas
+na mesma data não usam resultados umas das outras. As forças de ataque e defesa
+são calculadas com gols anteriores, normalizadas pela média da liga e suavizadas
+com cinco jogos equivalentes à média. Times sem histórico começam com força
+neutra. O motor usa suas constantes existentes, sem ajuste neste experimento.
+
+| Métrica 1X2 | FutSty com histórico | Referência: frequências anteriores |
+|---|---:|---:|
+| Log loss ↓ | 0,9972 | 1,0404 |
+| Brier multiclasse ↓ | 0,5958 | 0,6254 |
+| Acurácia ↑ | 51,84% | 50,26% |
+
+O Brier é a média, por partida, da soma dos erros quadráticos nas três classes;
+log loss penaliza probabilidades baixas para o resultado ocorrido. Na amostra,
+o modelo atribuiu em média **50,54% / 21,87% / 27,59%** a vitória da casa,
+empate e vitória visitante; as frequências reais foram **50,26% / 26,05% /
+23,68%**. Essas médias sugerem subestimação de empates, mas não provam
+calibração por faixa de probabilidade nem significância estatística.
+
+As duas abordagens usam apenas resultados disponíveis até o dia anterior para
+as estatísticas variáveis. A referência usa as frequências acumuladas de 1X2
+com suavização de Laplace. O backtest avalia o motor com essas entradas
+históricas específicas, **não** as previsões da API com dados de fallback ou
+fontes externas. As constantes do motor já existiam e sua origem temporal não
+foi comprovada; portanto, este é um experimento retrospectivo, não uma
+validação cega ou garantia de desempenho futuro. O teste posterior em outras
+temporadas e a comparação com referências adicionais continuam necessários.
+
+### Reproduzir
+
+1. Baixe `campeonato-brasileiro-full.csv` da [versão fixada da fonte](https://github.com/leo-amaral/Brasileirao-2003-a-2025/blob/8ced942265b0205c0f7db2fb4662b25122988840/campeonato-brasileiro-full.csv)
+   e salve como `data/brasileirao.csv`. A fonte é uma compilação de terceiros;
+   resultados e datas não foram auditados individualmente.
+2. Com as dependências instaladas, execute:
+
+   ```bash
+   python scripts/backtest.py data/brasileirao.csv
+   ```
+
+O JSON impresso inclui métricas, datas, contagens e SHA-256 do CSV. Para os
+resultados acima, o SHA-256 é
+`42e3c655fb809257ab6d5ced1f7d55e3e15ab260e776abf95923948037793c8a`.
+O arquivo de dados não é redistribuído neste repositório. Execute
+`python -m pytest -q` para verificar os testes, inclusive a separação por dia.
 
 ## 🎯 O que o sistema faz
 
@@ -70,8 +119,8 @@ aplica um fator τ nos quatro placares baixos:
 
 O projeto usa **ρ = +0.12**, ou seja, hoje o modelo *reduz* 0-0 e 1-1.
 Se a intenção era inflar empates de placar baixo, troque `RHO` para `-0.12`
-em `model/engine.py`. O valor atual é uma hipótese configurada; sua calibração
-não foi demonstrada por avaliação histórica neste repositório.
+em `model/engine.py`. O valor atual é uma hipótese configurada; o backtest acima
+não compara nem calibra valores alternativos de ρ.
 
 Para qualquer λ, ρ é automaticamente limitado a
 `max(-1/λh, -1/λa) ≤ ρ ≤ min(1, 1/(λh·λa))`, a faixa em que τ continua
@@ -145,8 +194,8 @@ futebol-elite/
 
 ```bash
 # 1. Clone e entre no diretório
-git clone https://github.com/seu-user/futebol-elite.git
-cd futebol-elite
+git clone https://github.com/Tragl56/FutSty.git
+cd FutSty
 
 # 2. Setup automático (cria venv, instala tudo e roda os testes)
 chmod +x scripts/setup.sh && ./scripts/setup.sh
@@ -160,8 +209,8 @@ python main.py --dashboard   # Dashboard em http://localhost:8501
 python main.py --bot         # Worker automático
 ```
 
-As chaves de API são **opcionais** — sem elas o sistema roda 100% offline
-com os dados históricos calibrados.
+As chaves de API são **opcionais** — sem elas o sistema usa valores de
+demonstração estáticos, que não são as estatísticas calculadas no backtest.
 
 ### Opção 2 — Docker (produção)
 
