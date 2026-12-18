@@ -140,6 +140,13 @@ def test_probabilidades_somam_um():
     assert all(0 <= p <= 1 for p in (ph, pd, pa))
 
 
+def test_gols_esperados_usam_a_mesma_matriz_corrigida():
+    analysis = analisar_partida('Casa', 'Fora', {}, {})
+    matriz = np.asarray(analysis.score_matrix)
+    totais = np.add.outer(np.arange(matriz.shape[0]), np.arange(matriz.shape[1]))
+    assert analysis.total_goals_expected == pytest.approx(round(float((matriz * totais).sum()), 2))
+
+
 def test_prob_empate_bate_com_a_diagonal_da_matriz():
     """
     Regressão: a correção de empates era aplicada só ao 1X2, então o

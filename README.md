@@ -1,10 +1,16 @@
 # ⚽ Futebol Elite — Sistema de Análise Estatística
 
 > Plataforma completa de previsão probabilística para o futebol brasileiro,
-> combinando Poisson bivariado, correção Dixon-Coles, xPoints e Monte Carlo
+> combinando Poisson independentes, correção Dixon-Coles, xPoints e Monte Carlo
 > em uma stack moderna: FastAPI + PostgreSQL + Streamlit.
 
 ---
+
+> **Limite da avaliação:** o Monte Carlo verifica a consistência da amostragem
+> da própria distribuição calculada. Não é validação cruzada nem demonstra
+> precisão preditiva em partidas reais. As estatísticas de fallback são valores
+> estáticos; confirme fontes e datas e faça backtest temporal antes de concluir
+> que as previsões são calibradas.
 
 ## 🎯 O que o sistema faz
 
@@ -19,7 +25,7 @@ Para cada partida analisada, o sistema entrega:
 | **xPoints** | Pontos esperados — 3×P(W) + 1×P(D) |
 | **BTTS** | Probabilidade de ambos os times marcarem |
 | **Over 2.5** | Probabilidade de mais de 2 gols na partida |
-| **Monte Carlo** | Validação cruzada com 10.000 simulações |
+| **Monte Carlo** | Amostragem da matriz com 10.000 simulações |
 
 Todas essas métricas saem de **uma única** matriz de placares, corrigida e
 normalizada uma só vez. Ou seja: o número que aparece no heatmap é o mesmo
@@ -29,7 +35,7 @@ que alimenta as barras de probabilidade, o BTTS e o Monte Carlo.
 
 ## 🔬 Modelos Estatísticos
 
-### Poisson Bivariado
+### Poisson independentes
 O número de gols de cada time é modelado como variável aleatória independente
 com distribuição de Poisson. O parâmetro λ é calculado como:
 
@@ -64,8 +70,8 @@ aplica um fator τ nos quatro placares baixos:
 
 O projeto usa **ρ = +0.12**, ou seja, hoje o modelo *reduz* 0-0 e 1-1.
 Se a intenção era inflar empates de placar baixo, troque `RHO` para `-0.12`
-em `model/engine.py`. O valor atual foi mantido para não alterar previsões
-já calibradas — a decisão é sua.
+em `model/engine.py`. O valor atual é uma hipótese configurada; sua calibração
+não foi demonstrada por avaliação histórica neste repositório.
 
 Para qualquer λ, ρ é automaticamente limitado a
 `max(-1/λh, -1/λa) ≤ ρ ≤ min(1, 1/(λh·λa))`, a faixa em que τ continua

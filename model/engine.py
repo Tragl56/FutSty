@@ -2,10 +2,10 @@
 engine.py — Motor Estatístico Avançado
 
 Implementa:
-  - Modelo de Poisson bivariado para previsão de placares
+  - Produto de Poisson independentes para previsão de placares
   - Correção Dixon-Coles para baixa contagem de gols (0-0, 0-1, 1-0, 1-1)
   - xPoints (pontos esperados por partida)
-  - Simulação Monte Carlo para validação cruzada
+  - Simulação Monte Carlo da distribuição modelada
   - Métricas de volume: BTTS e Over 2.5
 
 Médias de referência — Brasileirão Série A (histórico 2019-2024):
@@ -259,7 +259,7 @@ def construir_matriz(
     size: Optional[int] = None,
 ) -> np.ndarray:
     """
-    Constrói a matriz de probabilidades de placar com Poisson bivariado.
+    Constrói a matriz de placares a partir de duas Poisson independentes.
 
     Ordem das operações:
       1. produto externo das pmfs de Poisson;
@@ -483,7 +483,9 @@ def analisar_partida(
         top_scores=top,
         xpoints_home=xp_h,
         xpoints_away=xp_a,
-        total_goals_expected=round(lh + la, 2),
+        total_goals_expected=round(float(np.sum(matriz * np.add.outer(
+            np.arange(matriz.shape[0]), np.arange(matriz.shape[1])
+        ))), 2),
         btts_prob=round(btts, 4),
         over_2_5_prob=round(over25, 4),
         score_matrix=matriz.tolist(),
